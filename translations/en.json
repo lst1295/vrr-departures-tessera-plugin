@@ -13,18 +13,18 @@
   },
   "app": {
     "name": "VRR departures",
-    "summary": "Live departures of buses, trams and trains from a stop in the VRR area, filtered by direction or platform.",
+    "summary": "Live departures of buses, trams and trains from a stop in the VRR area, filtered by platform and line.",
     "tile_name": "Next departures",
     "tile_example": "5 min to Rheydt Hbf",
     "stop": "Stop",
     "stop_hint": "Type the name of the stop, for example Hauptbahnhof Mönchengladbach, and pick it from the list.",
-    "direction": "Direction",
-    "direction_hint": "Only departures heading there. Empty shows every direction. Fills in once a stop is chosen.",
     "platform": "Platform",
-    "platform_hint": "Only this platform (Steig, Bussteig). Empty shows every platform.",
-    "line": "Line",
-    "line_hint": "Only this line. Empty shows every line of the stop.",
+    "platform_hint": "Only departures from this platform (Steig, Bussteig). \"All platforms\" shows every platform of the stop.",
+    "line": "Lines",
+    "line_hint": "Only these lines. Multiple selectable. \"All lines\" shows every line of the stop.",
     "late": "Show delays",
-    "late_hint": "A departure that runs a minute or more late gets \"+2\" behind where it goes."
+    "late_hint": "A departure that runs a minute or more late gets \"+2\" behind where it goes.",
+    "all_platforms": "All platforms",
+    "all_lines": "All lines"
   }
 }

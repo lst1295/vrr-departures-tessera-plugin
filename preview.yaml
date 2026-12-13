@@ -9,6 +9,10 @@ tiles:
     name: Nur Steig 3
     options: { stop: { value: "de:05114:18050", label: "Mönchengladbach, Hauptbahnhof" }, platform: { value: "Steig 3", label: "Steig 3" } }
     sizes: [2x1]
+  - tile: next
+    name: Linien 015 & 025
+    options: { stop: { value: "de:05114:18050", label: "Mönchengladbach, Hauptbahnhof" }, line: [{ value: "015", label: "015" }, { value: "025", label: "025" }] }
+    sizes: [2x1]
 
 answers:
   departures:
@@ -20,3 +24,19 @@ answers:
         - { location: { properties: { platformName: "Steig 3" } }, transportation: { number: "015", destination: { name: "Rheydt Hbf" } }, departureTimePlanned: "{now+19m}", departureTimeEstimated: "{now+19m}", isCancelled: false }
         - { location: { properties: { platformName: "Steig 5" } }, transportation: { number: "019", destination: { name: "Neuwerk" } }, departureTimePlanned: "{now+22m}", isCancelled: false }
         - { location: { properties: { platformName: "Steig 3" } }, transportation: { number: "025", destination: { name: "Hoven Kreuz" } }, departureTimePlanned: "{now+34m}", isCancelled: false }
+
+  platforms:
+    "de:05114:18050":
+      stopEvents:
+        - { location: { properties: { platformName: "Steig 3" } }, transportation: { number: "015", destination: { name: "Rheydt Hbf" } } }
+        - { location: { properties: { platformName: "Steig 5" } }, transportation: { number: "009", destination: { name: "Lochnerallee" } } }
+        - { location: { properties: { platformName: "Steig 3" } }, transportation: { number: "025", destination: { name: "Hoven Kreuz" } } }
+        - { location: { properties: { platformName: "Steig 5" } }, transportation: { number: "019", destination: { name: "Neuwerk" } } }
+
+  lines:
+    "de:05114:18050":
+      stopEvents:
+        - { transportation: { number: "015", destination: { name: "Rheydt Hbf" } } }
+        - { transportation: { number: "025", destination: { name: "Hoven Kreuz" } } }
+        - { transportation: { number: "009", destination: { name: "Lochnerallee" } } }
+        - { transportation: { number: "019", destination: { name: "Neuwerk" } } }

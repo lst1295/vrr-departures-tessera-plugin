@@ -1,7 +1,7 @@
 # VRR departures
 
 A tile with the live departures of a stop in the Verkehrsverbund Rhein-Ruhr (VRR): buses, trams, metro and trains. In
-the inspector you choose the stop and, to see only what matters to you, a direction, a platform (Steig) or a line.
+the inspector you choose the stop and, to see only what matters to you, a platform (Steig) and/or one or more lines.
 
 The times come from the VRR's public EFA service, with live data where the vehicles have it. No account and no key.
 
@@ -13,18 +13,14 @@ and the two after it below. On a tile of two columns or more it is a list, one r
 1. Add the plugin to a screen in Tessera (Plugins, or the Plugins tab of the screen). The screen builds once.
 2. In Layout, place the **Next departures** tile from the library's Plugins group.
 3. In the inspector, type the name of your stop under **Stop** and pick it from the list.
-4. Pick a **Direction**, a **Platform** or a **Line** to keep only those departures. The lists fill with what the stop
-   has in the next while; leave them empty to see everything.
+4. Pick a **Platform** (Steig) to keep only departures from that platform. Choose "All platforms" to see everything.
+5. Pick one or more **Lines** to keep only those lines. Choose "All lines" to see everything. Multiple lines can be selected.
 
 ## Good to know
 
-- A direction is the destination as EFA writes it (the name on the front of the bus). Two ways of saying the same
-  place count as two directions; pick the platform instead if that bothers you.
-- The lists only offer what the stop has in its next 16 departures. A direction that runs rarely may be missing until
-  one is due.
-- The counts down to the second for the next departure, in minutes for the ones after it. A departure an hour or more
-  away shows as a time of day; one that is due says "now".
-- Tessera asks EFA once a minute per stop, for every screen and tile together.
+- The platform and line lists only offer what the stop has in its next 16 departures. A platform/line that runs rarely may be missing until one is due.
+- The tile counts down to the second for the next departure, in minutes for the ones after it. **A departure 25 minutes or more away shows as a clock time** (e.g. "14:32"); one that is due says "now".
+- Tessera asks EFA every 2 minutes per stop (reduced from 1 minute to save power), for every screen and tile together.
 - When EFA does not answer, the tile keeps the last times it had and says they may be old.
 - Works on every board, the CYD included.
 

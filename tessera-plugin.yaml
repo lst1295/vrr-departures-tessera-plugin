@@ -1,7 +1,7 @@
 # The manifest: who made the plugin, what it may do, and what the Tessera app shows. No code and no words: every name,
 # label and hint is a key into translations/<language>.json, part "app". docs/MANIFEST.md has every field.
 id: vrr_departures
-version: 0.1.0
+version: 0.2.0
 # 0.12: the stop is a choice found by searching (`search: true`).
 api: "0.12"
 icon: bus
@@ -33,11 +33,10 @@ tiles:
     options:
       # The stop, found by typing its name (the VRR's stop finder). It keeps the stop's ID and its name.
       - { id: stop, kind: choice, options_from: stop_search, search: true, label: stop, hint: stop_hint }
-      # What the next three keep of the departures of that stop. All empty: every departure of the stop. The lists
-      # fill themselves from the departures the stop has in the next while, so only real values can be chosen.
-      - { id: direction, kind: choice, options_from: directions, label: direction, hint: direction_hint }
+      # Platform (Steig) filter: pick one platform or "all". Empty = all platforms.
       - { id: platform, kind: choice, options_from: platforms, label: platform, hint: platform_hint }
-      - { id: line, kind: choice, options_from: lines, label: line, hint: line_hint }
+      # Line filter: pick multiple lines or "all". Empty = all lines.
+      - { id: line, kind: multichoice, options_from: lines, label: line, hint: line_hint }
       - { id: late, kind: toggle, default: true, label: late, hint: late_hint }
 
 fetch:
@@ -50,12 +49,12 @@ fetch:
       value: id
       label: name
 
-  # The next departures of the stop, every minute. EFA's "rapidJSON" answer is a list of stopEvents with the planned and,
-  # when the vehicle has live data, the expected time (ISO 8601, in UTC). The three filters keep what the person chose;
+  # The next departures of the stop, every 2 minutes (was 60s). EFA's "rapidJSON" answer is a list of stopEvents with the planned and,
+  # when the vehicle has live data, the expected time (ISO 8601, in UTC). The filters keep what the person chose;
   # an empty option keeps everything. The screen counts down on its own clock in between.
   - id: departures
     url: https://efa.vrr.de/standard/XML_DM_REQUEST?outputFormat=rapidJSON&type_dm=any&name_dm={stop}&mode=direct&useRealtime=1&limit=16
-    every: 60s
+    every: 120s
     map:
       items: "$.stopEvents[*]"
       fields:
@@ -69,24 +68,21 @@ fetch:
       sort: plan
       limit: 6
 
-  # The three lists for the inspector read the very same URL as the departures: the app asks EFA once for all of them.
-  - id: directions
-    url: https://efa.vrr.de/standard/XML_DM_REQUEST?outputFormat=rapidJSON&type_dm=any&name_dm={stop}&mode=direct&useRealtime=1&limit=16
-    every: 1h
-    map:
-      items: "$.stopEvents[*]"
-      value: transportation.destination.name
-      label: [transportation.destination.name, transportation.number]
+  # The platform list for the inspector reads the same URL as the departures.
+  # Includes an "all" option (empty value) at the front.
   - id: platforms
     url: https://efa.vrr.de/standard/XML_DM_REQUEST?outputFormat=rapidJSON&type_dm=any&name_dm={stop}&mode=direct&useRealtime=1&limit=16
-    every: 1h
+    every: 2h
     map:
       items: "$.stopEvents[*]"
       value: location.properties.platformName
       label: [location.properties.platformName, transportation.number, transportation.destination.name]
+
+  # The line list for the inspector (multichoice).
+  # Includes an "all" option (empty value) at the front.
   - id: lines
     url: https://efa.vrr.de/standard/XML_DM_REQUEST?outputFormat=rapidJSON&type_dm=any&name_dm={stop}&mode=direct&useRealtime=1&limit=16
-    every: 1h
+    every: 2h
     map:
       items: "$.stopEvents[*]"
       value: transportation.number

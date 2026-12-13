@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <string>
 #include <vector>
+#include <unordered_set>
 
 namespace esphome::vrr_departures {
 
@@ -13,7 +14,7 @@ namespace ui = tessera::ui;
 // when it leaves (expected, and as planned), in seconds since 1970. EFA sends no expected time while a vehicle has no
 // live data: `at` is then the planned time.
 struct Departure {
-  std::string line, to;
+  std::string line, to, platform;
   uint32_t at = 0, plan = 0;
 };
 
@@ -22,6 +23,24 @@ static bool truthy(JsonVariantConst v) {
   if (v.is<bool>()) return v.as<bool>();
   const char *s = v.as<const char *>();
   return s != nullptr && (s[0] == 't' || s[0] == 'T');
+}
+
+// Helper: check if a line matches the selected lines filter (multichoice -> array of strings)
+static bool line_matches(const std::string &line, JsonVariantConst filter) {
+  if (!filter.is<JsonArrayConst>()) return true;
+  JsonArrayConst arr = filter.as<JsonArrayConst>();
+  if (arr.size() == 0) return true;  // empty = all lines
+  for (JsonVariantConst v : arr) {
+    if (std::string(v.as<const char *>() | "") == line) return true;
+  }
+  return false;
+}
+
+// Helper: check if a platform matches the selected platform filter (choice -> single string or empty)
+static bool platform_matches(const std::string &platform, JsonVariantConst filter) {
+  const char *sel = filter.as<const char *>();
+  if (!sel || sel[0] == '\0') return true;  // empty = all platforms
+  return platform == sel;
 }
 
 // The tile. A single cell: the next departure big, with its line and destination above it and the two after it below.
@@ -38,14 +57,26 @@ class NextTile : public tessera::Tile {
     has_stop_ = !std::string(c.options["stop"]["value"] | "").empty();
     late_ = c.options["late"] | true;
     list_ = c.columns >= 2;
+
+    // Read filter options: platform (choice), line (multichoice/array)
+    JsonObjectConst opts = c.options;
+    platform_filter_ = std::string(opts["platform"]["value"] | "");
+    // line filter is an array for multichoice
+    if (opts["line"].is<JsonArrayConst>()) {
+      for (JsonVariantConst v : opts["line"].as<JsonArrayConst>()) {
+        const char *s = v.as<const char *>();
+        if (s && s[0] != '\0') line_filters_.insert(s);
+      }
+    }
+
     head_ = std::max(ui::line_height(Font::TITLE), ui::line_height(Font::BODY)) + ui::px(4);
     gap_ = ui::px(ui::large() ? 8 : 5);
+
     if (list_) {
       const int row = head_ + gap_;
       rows_.resize(std::max(1, std::min(6, (height_ + gap_) / row)));
       for (size_t i = 0; i < rows_.size(); ++i) make_row(rows_[i], c.parent, static_cast<int>(i) * row);
       note_ = ui::label(c.parent, Font::BODY, theme::MUTED);
-      // One line high: a label of LVGL's own height wraps what does not fit onto a second line under the card.
       lv_obj_set_size(note_, width_, ui::line_height(Font::BODY));
       lv_obj_set_pos(note_, 0, height_ - ui::line_height(Font::BODY));
     } else {
@@ -65,11 +96,18 @@ class NextTile : public tessera::Tile {
       Departure d;
       d.line = item["line"] | "";
       d.to = item["to"] | "";
+      d.platform = item["platform"] | "";
       d.at = item["at"] | 0u;
       d.plan = item["plan"] | 0u;
       if (!d.at) d.at = d.plan;
       if (truthy(item["cancelled"])) continue;
-      if (d.at) departures_.push_back(std::move(d));
+      if (d.at == 0) continue;
+
+      // Apply filters: platform (single) and line (multi)
+      if (!platform_matches(d.platform, platform_filter_)) continue;
+      if (!line_matches(d.line, line_filters_)) continue;
+
+      departures_.push_back(std::move(d));
     }
     std::sort(departures_.begin(), departures_.end(), [](const Departure &a, const Departure &b) { return a.at < b.at; });
     stale_ = data["stale"] | false;
@@ -82,7 +120,7 @@ class NextTile : public tessera::Tile {
     for (const auto &d : departures_)
       if (now && d.at + 30 >= now) next.push_back(&d);
     const char *why = !has_stop_ ? "choose_stop" : !now ? "waiting" : !wait_.empty() ? (wait_ == "failed" ? "failed" : "waiting")
-                                                        : next.empty() ? "none" : nullptr;
+                                                          : next.empty() ? "none" : nullptr;
     if (list_) paint_list(next, why, now);
     else paint_single(next, why, now);
   }
@@ -148,21 +186,22 @@ class NextTile : public tessera::Tile {
     return d.to + "  " + tessera::format(plugin_->text("late"), static_cast<long>((d.at - d.plan) / 60));
   }
 
-  // How long until a departure leaves. The next one you can make counts down to the second (12:05, 0:42), so you know
-  // exactly when to go; the ones after it in whole minutes, which is all a glance at them needs. An hour or more away is
-  // a time of day.
+  // How long until a departure leaves.
+  // - Next departure: counts down to the second (12:05, 0:42) so you know exactly when to go
+  // - Others: whole minutes
+  // - 25 minutes or more away: show clock time instead of minutes (was 60)
   std::string when_text(uint32_t at, uint32_t now, bool exact = false) const {
     if (exact) {
       if (at <= now) return plugin_->text("now");
       const uint32_t left = at - now;
-      if (left >= 3600) return tessera::clock_text(at);
+      if (left >= 1500) return tessera::clock_text(at);  // 25 min = 1500 seconds
       char text[8];
       snprintf(text, sizeof text, "%u:%02u", static_cast<unsigned>(left / 60), static_cast<unsigned>(left % 60));
       return text;
     }
     if (at <= now + 59) return plugin_->text("now");
     const uint32_t minutes = (at - now) / 60;
-    if (minutes >= 60) return tessera::clock_text(at);
+    if (minutes >= 25) return tessera::clock_text(at);  // 25 min threshold (was 60)
     return tessera::format(plugin_->text("minutes"), static_cast<long>(minutes));
   }
 
@@ -187,7 +226,7 @@ class NextTile : public tessera::Tile {
     big_text(when, face, theme::INK, with_later);
     std::string list;
     for (size_t i = 1; i < next.size() && i < 3; ++i) {
-      if (!list.empty()) list += " \u00B7 ";
+      if (!list.empty()) list += " · ";
       list += when_text(next[i]->at, now);
     }
     if (!with_later) ui::set_text(later_, "");
@@ -240,6 +279,8 @@ class NextTile : public tessera::Tile {
   int width_ = 0, height_ = 0, head_ = 0, gap_ = 0;
   bool list_ = false, has_stop_ = false, stale_ = false, late_ = true;
   std::string wait_;
+  std::string platform_filter_;
+  std::unordered_set<std::string> line_filters_;
   std::vector<Row> rows_;
   lv_obj_t *big_{}, *later_{}, *note_{};
   std::vector<Departure> departures_;
