@@ -64,7 +64,7 @@ fetch:
         plan: { path: departureTimePlanned, as: epoch }
         platform: location.properties.platformName
         cancelled: isCancelled
-      where: { line: "{line}", to: "{direction}", platform: "{platform}" }
+      where: { line: "{line}", platform: "{platform}" }
       sort: plan
       limit: 6
 
