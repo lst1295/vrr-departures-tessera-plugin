@@ -32,10 +32,9 @@ static bool line_matches(const std::string &line, const std::unordered_set<std::
 }
 
 // Helper: check if a platform matches the selected platform filter (choice -> single string or empty)
-static bool platform_matches(const std::string &platform, JsonVariantConst filter) {
-  const char *sel = filter.as<const char *>();
-  if (!sel || sel[0] == '\0') return true;  // empty = all platforms
-  return platform == sel;
+static bool platform_matches(const std::string &platform, const std::string &filter) {
+  if (filter.empty()) return true;  // empty = all platforms
+  return platform == filter;
 }
 
 // The tile. A single cell: the next departure big, with its line and destination above it and the two after it below.
