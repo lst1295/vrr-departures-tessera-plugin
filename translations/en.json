@@ -19,7 +19,7 @@
     "stop": "Stop",
     "stop_hint": "Type the name of the stop, for example Hauptbahnhof Mönchengladbach, and pick it from the list.",
     "platform": "Platform",
-    "platform_hint": "Only departures from this platform (Steig, Bussteig). \"All platforms\" shows every platform of the stop.",
+    "platform_hint": "Only departures from this platform. List populates after a stop is chosen. Empty = all platforms.",
     "line": "Lines",
     "line_hint": "Only these lines. Enter multiple comma-separated (e.g. 015,025). Empty = all lines.",
     "late": "Show delays",

@@ -69,11 +69,11 @@ fetch:
       limit: 6
 
   # The platform list for the inspector reads the same URL as the departures.
-  # Includes an "all" option (empty value) at the front.
+  # The editor asks with the tile's stop option filled in, so the list depends on the chosen stop.
   - id: platforms
     url: https://efa.vrr.de/standard/XML_DM_REQUEST?outputFormat=rapidJSON&type_dm=any&name_dm={stop}&mode=direct&useRealtime=1&limit=16
     every: 2h
     map:
       items: "$.stopEvents[*]"
       value: location.properties.platformName
-      label: [location.properties.platformName, transportation.number, transportation.destination.name]
+      label: location.properties.platformName
