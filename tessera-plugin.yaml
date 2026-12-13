@@ -77,4 +77,3 @@ fetch:
       items: "$.stopEvents[*]"
       value: location.properties.platformName
       label: [location.properties.platformName, transportation.number, transportation.destination.name]
-      skip: { platform: [""] }
