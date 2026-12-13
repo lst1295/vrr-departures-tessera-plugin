@@ -1,0 +1,22 @@
+# What tools/preview.py shows (docs/PREVIEW.md): a stop with three lines, in EFA's own answer shape. The moments are
+# made from the time of the render ("{now+4m}"), so the countdown never runs out.
+time_zone: Europe/Berlin
+tiles:
+  - tile: next
+    name: Hauptbahnhof
+    options: { stop: { value: "de:05114:18050", label: "Mönchengladbach, Hauptbahnhof" } }
+  - tile: next
+    name: Nur Steig 3
+    options: { stop: { value: "de:05114:18050", label: "Mönchengladbach, Hauptbahnhof" }, platform: { value: "Steig 3", label: "Steig 3" } }
+    sizes: [2x1]
+
+answers:
+  departures:
+    "de:05114:18050":
+      stopEvents:
+        - { location: { properties: { platformName: "Steig 3" } }, transportation: { number: "015", destination: { name: "Rheydt Hbf" } }, departureTimePlanned: "{now+3m}", departureTimeEstimated: "{now+4m}", isCancelled: false }
+        - { location: { properties: { platformName: "Steig 3" } }, transportation: { number: "025", destination: { name: "Hoven Kreuz" } }, departureTimePlanned: "{now+7m}", isCancelled: false }
+        - { location: { properties: { platformName: "Steig 5" } }, transportation: { number: "009", destination: { name: "Lochnerallee" } }, departureTimePlanned: "{now+11m}", departureTimeEstimated: "{now+11m}", isCancelled: false }
+        - { location: { properties: { platformName: "Steig 3" } }, transportation: { number: "015", destination: { name: "Rheydt Hbf" } }, departureTimePlanned: "{now+19m}", departureTimeEstimated: "{now+19m}", isCancelled: false }
+        - { location: { properties: { platformName: "Steig 5" } }, transportation: { number: "019", destination: { name: "Neuwerk" } }, departureTimePlanned: "{now+22m}", isCancelled: false }
+        - { location: { properties: { platformName: "Steig 3" } }, transportation: { number: "025", destination: { name: "Hoven Kreuz" } }, departureTimePlanned: "{now+34m}", isCancelled: false }

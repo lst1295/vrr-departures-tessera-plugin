@@ -1,0 +1,93 @@
+# The manifest: who made the plugin, what it may do, and what the Tessera app shows. No code and no words: every name,
+# label and hint is a key into translations/<language>.json, part "app". docs/MANIFEST.md has every field.
+id: vrr_departures
+version: 0.1.0
+# 0.12: the stop is a choice found by searching (`search: true`).
+api: "0.12"
+icon: bus
+maintainer: your-github-name
+license: MIT
+stage: beta
+topics: [travel]
+requires:
+  esphome: 2026.6.2
+boards: any
+flash_kb: 12
+
+permissions:
+  network: [efa.vrr.de]
+attributes: [cloud]
+privacy: https://github.com/your-github-name/tessera-vrr-departures#privacy
+
+tiles:
+  - id: next
+    name: tile_name
+    icon: bus
+    sizes: { min: 1x1, max: 3x2 }
+    memory: 1200
+    data: departures
+    example: tile_example
+    # How the editor draws the tile from its data: the first departure's line in a badge, where it goes, and the
+    # minutes until it leaves.
+    preview: { badge: "{line}", title: "{to}", countdown: plan }
+    options:
+      # The stop, found by typing its name (the VRR's stop finder). It keeps the stop's ID and its name.
+      - { id: stop, kind: choice, options_from: stop_search, search: true, label: stop, hint: stop_hint }
+      # What the next three keep of the departures of that stop. All empty: every departure of the stop. The lists
+      # fill themselves from the departures the stop has in the next while, so only real values can be chosen.
+      - { id: direction, kind: choice, options_from: directions, label: direction, hint: direction_hint }
+      - { id: platform, kind: choice, options_from: platforms, label: platform, hint: platform_hint }
+      - { id: line, kind: choice, options_from: lines, label: line, hint: line_hint }
+      - { id: late, kind: toggle, default: true, label: late, hint: late_hint }
+
+fetch:
+  # The stops whose name holds what the person types. anyObjFilter_sf=2: stops only, no streets or addresses.
+  - id: stop_search
+    url: https://efa.vrr.de/standard/XML_STOPFINDER_REQUEST?outputFormat=rapidJSON&type_sf=any&name_sf={search}&anyObjFilter_sf=2
+    every: 1d
+    map:
+      items: "$.locations[*]"
+      value: id
+      label: name
+
+  # The next departures of the stop, every minute. EFA's "rapidJSON" answer is a list of stopEvents with the planned and,
+  # when the vehicle has live data, the expected time (ISO 8601, in UTC). The three filters keep what the person chose;
+  # an empty option keeps everything. The screen counts down on its own clock in between.
+  - id: departures
+    url: https://efa.vrr.de/standard/XML_DM_REQUEST?outputFormat=rapidJSON&type_dm=any&name_dm={stop}&mode=direct&useRealtime=1&limit=16
+    every: 60s
+    map:
+      items: "$.stopEvents[*]"
+      fields:
+        line: transportation.number
+        to: transportation.destination.name
+        at: { path: departureTimeEstimated, as: epoch }
+        plan: { path: departureTimePlanned, as: epoch }
+        platform: location.properties.platformName
+        cancelled: isCancelled
+      where: { line: "{line}", to: "{direction}", platform: "{platform}" }
+      sort: plan
+      limit: 6
+
+  # The three lists for the inspector read the very same URL as the departures: the app asks EFA once for all of them.
+  - id: directions
+    url: https://efa.vrr.de/standard/XML_DM_REQUEST?outputFormat=rapidJSON&type_dm=any&name_dm={stop}&mode=direct&useRealtime=1&limit=16
+    every: 1h
+    map:
+      items: "$.stopEvents[*]"
+      value: transportation.destination.name
+      label: [transportation.destination.name, transportation.number]
+  - id: platforms
+    url: https://efa.vrr.de/standard/XML_DM_REQUEST?outputFormat=rapidJSON&type_dm=any&name_dm={stop}&mode=direct&useRealtime=1&limit=16
+    every: 1h
+    map:
+      items: "$.stopEvents[*]"
+      value: location.properties.platformName
+      label: [location.properties.platformName, transportation.number, transportation.destination.name]
+  - id: lines
+    url: https://efa.vrr.de/standard/XML_DM_REQUEST?outputFormat=rapidJSON&type_dm=any&name_dm={stop}&mode=direct&useRealtime=1&limit=16
+    every: 1h
+    map:
+      items: "$.stopEvents[*]"
+      value: transportation.number
+      label: [transportation.number, transportation.destination.name]

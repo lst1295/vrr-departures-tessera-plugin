@@ -1,0 +1,30 @@
+{
+  "_meta": { "name": "Deutsch" },
+  "screen": {
+    "now": "jetzt",
+    "minutes": "{n} min",
+    "then": "danach {list}",
+    "none": "Keine Abfahrten",
+    "waiting": "Lade Abfahrten",
+    "choose_stop": "Haltestelle wählen",
+    "failed": "Keine Daten",
+    "old": "Daten evtl. veraltet",
+    "late": "+{n}"
+  },
+  "app": {
+    "name": "VRR Abfahrten",
+    "summary": "Live-Abfahrten von Bus, Straßenbahn und Bahn an einer Haltestelle im VRR, gefiltert nach Richtung oder Steig.",
+    "tile_name": "Nächste Abfahrten",
+    "tile_example": "In 5 min nach Rheydt Hbf",
+    "stop": "Haltestelle",
+    "stop_hint": "Name der Haltestelle eintippen, zum Beispiel Hauptbahnhof Mönchengladbach, und aus der Liste wählen.",
+    "direction": "Richtung",
+    "direction_hint": "Nur Abfahrten in diese Richtung. Leer zeigt alle Richtungen. Die Liste füllt sich, sobald eine Haltestelle gewählt ist.",
+    "platform": "Steig",
+    "platform_hint": "Nur dieser Steig (Bussteig, Gleis). Leer zeigt alle Steige.",
+    "line": "Linie",
+    "line_hint": "Nur diese Linie. Leer zeigt alle Linien der Haltestelle.",
+    "late": "Verspätung anzeigen",
+    "late_hint": "Fährt ein Fahrzeug eine Minute oder mehr zu spät, steht \"+2\" hinter dem Ziel."
+  }
+}
