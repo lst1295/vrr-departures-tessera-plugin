@@ -77,13 +77,3 @@ fetch:
       items: "$.stopEvents[*]"
       value: location.properties.platformName
       label: [location.properties.platformName, transportation.number, transportation.destination.name]
-
-  # The line list for the inspector (multichoice).
-  # Includes an "all" option (empty value) at the front.
-  - id: lines
-    url: https://efa.vrr.de/standard/XML_DM_REQUEST?outputFormat=rapidJSON&type_dm=any&name_dm={stop}&mode=direct&useRealtime=1&limit=16
-    every: 2h
-    map:
-      items: "$.stopEvents[*]"
-      value: transportation.number
-      label: [transportation.number, transportation.destination.name]
