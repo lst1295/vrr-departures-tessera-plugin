@@ -21,10 +21,9 @@
     "platform": "Platform",
     "platform_hint": "Only departures from this platform (Steig, Bussteig). \"All platforms\" shows every platform of the stop.",
     "line": "Lines",
-    "line_hint": "Only these lines. Multiple selectable. \"All lines\" shows every line of the stop.",
+    "line_hint": "Only these lines. Enter multiple comma-separated (e.g. 015,025). Empty = all lines.",
     "late": "Show delays",
     "late_hint": "A departure that runs a minute or more late gets \"+2\" behind where it goes.",
-    "all_platforms": "All platforms",
-    "all_lines": "All lines"
+    "all_platforms": "All platforms"
   }
 }

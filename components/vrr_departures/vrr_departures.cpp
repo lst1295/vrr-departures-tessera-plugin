@@ -25,15 +25,10 @@ static bool truthy(JsonVariantConst v) {
   return s != nullptr && (s[0] == 't' || s[0] == 'T');
 }
 
-// Helper: check if a line matches the selected lines filter (multichoice -> array of strings)
-static bool line_matches(const std::string &line, JsonVariantConst filter) {
-  if (!filter.is<JsonArrayConst>()) return true;
-  JsonArrayConst arr = filter.as<JsonArrayConst>();
-  if (arr.size() == 0) return true;  // empty = all lines
-  for (JsonVariantConst v : arr) {
-    if (std::string(v.as<const char *>() | "") == line) return true;
-  }
-  return false;
+// Helper: check if a line matches the selected lines filter (comma-separated string, e.g. "015,025")
+static bool line_matches(const std::string &line, const std::unordered_set<std::string> &filters) {
+  if (filters.empty()) return true;  // empty = all lines
+  return filters.count(line) > 0;
 }
 
 // Helper: check if a platform matches the selected platform filter (choice -> single string or empty)
@@ -58,14 +53,26 @@ class NextTile : public tessera::Tile {
     late_ = c.options["late"] | true;
     list_ = c.columns >= 2;
 
-    // Read filter options: platform (choice), line (multichoice/array)
+    // Read filter options: platform (choice), line (text, comma-separated)
     JsonObjectConst opts = c.options;
     platform_filter_ = std::string(opts["platform"]["value"] | "");
-    // line filter is an array for multichoice
-    if (opts["line"].is<JsonArrayConst>()) {
-      for (JsonVariantConst v : opts["line"].as<JsonArrayConst>()) {
-        const char *s = v.as<const char *>();
-        if (s && s[0] != '\0') line_filters_.insert(s);
+    // line filter: comma-separated string like "015,025"
+    const char *line_text = opts["line"] | "";
+    if (line_text && line_text[0] != '\0') {
+      std::string s = line_text;
+      size_t start = 0;
+      while (start < s.size()) {
+        size_t end = s.find(',', start);
+        if (end == std::string::npos) end = s.size();
+        std::string token = s.substr(start, end - start);
+        // trim whitespace
+        size_t first = token.find_first_not_of(" \t");
+        size_t last = token.find_last_not_of(" \t");
+        if (first != std::string::npos) {
+          token = token.substr(first, last - first + 1);
+          if (!token.empty()) line_filters_.insert(token);
+        }
+        start = end + 1;
       }
     }
 
@@ -103,7 +110,7 @@ class NextTile : public tessera::Tile {
       if (truthy(item["cancelled"])) continue;
       if (d.at == 0) continue;
 
-      // Apply filters: platform (single) and line (multi)
+      // Apply filters: platform (single) and line (multi, comma-separated)
       if (!platform_matches(d.platform, platform_filter_)) continue;
       if (!line_matches(d.line, line_filters_)) continue;
 

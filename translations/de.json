@@ -21,10 +21,9 @@
     "platform": "Steig",
     "platform_hint": "Nur Abfahrten von diesem Steig (Bussteig, Gleis). \"Alle Steige\" zeigt alle Steige der Haltestelle.",
     "line": "Linien",
-    "line_hint": "Nur diese Linien. Mehrere auswählbar. \"Alle Linien\" zeigt alle Linien der Haltestelle.",
+    "line_hint": "Nur diese Linien. Mehrere durch Komma getrennt eingeben (z. B. 015,025). Leer = alle Linien.",
     "late": "Verspätung anzeigen",
     "late_hint": "Fährt ein Fahrzeug eine Minute oder mehr zu spät, steht \"+2\" hinter dem Ziel.",
-    "all_platforms": "Alle Steige",
-    "all_lines": "Alle Linien"
+    "all_platforms": "Alle Steige"
   }
 }

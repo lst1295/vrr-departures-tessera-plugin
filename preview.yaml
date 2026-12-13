@@ -11,7 +11,7 @@ tiles:
     sizes: [2x1]
   - tile: next
     name: Linien 015 & 025
-    options: { stop: { value: "de:05114:18050", label: "Mönchengladbach, Hauptbahnhof" }, line: [{ value: "015", label: "015" }, { value: "025", label: "025" }] }
+    options: { stop: { value: "de:05114:18050", label: "Mönchengladbach, Hauptbahnhof" }, line: "015,025" }
     sizes: [2x1]
 
 answers:

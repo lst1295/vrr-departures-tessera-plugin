@@ -35,8 +35,8 @@ tiles:
       - { id: stop, kind: choice, options_from: stop_search, search: true, label: stop, hint: stop_hint }
       # Platform (Steig) filter: pick one platform or "all". Empty = all platforms.
       - { id: platform, kind: choice, options_from: platforms, label: platform, hint: platform_hint }
-      # Line filter: pick multiple lines or "all". Empty = all lines.
-      - { id: line, kind: multichoice, options_from: lines, label: line, hint: line_hint }
+      # Line filter: comma-separated line numbers (e.g. "015,025"). Empty = all lines.
+      - { id: line, kind: text, label: line, hint: line_hint }
       - { id: late, kind: toggle, default: true, label: late, hint: late_hint }
 
 fetch:
