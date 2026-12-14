@@ -19,7 +19,7 @@
     "stop": "Haltestelle",
     "stop_hint": "Name der Haltestelle eintippen, zum Beispiel Hauptbahnhof Mönchengladbach, und aus der Liste wählen.",
     "platform": "Steig",
-    "platform_hint": "Nur Abfahrten von diesem Steig. Liste füllt sich, nachdem eine Haltestelle gewählt wurde. Leer = alle Steige.",
+    "platform_hint": "Nur Abfahrten von diesem Steig. Steigname oder -nummer eingeben (z. B. 1 oder Steig 1). Leer = alle Steige.",
     "line": "Linien",
     "line_hint": "Nur diese Linien. Mehrere durch Komma getrennt eingeben (z. B. 015,025). Leer = alle Linien.",
     "late": "Verspätung anzeigen",

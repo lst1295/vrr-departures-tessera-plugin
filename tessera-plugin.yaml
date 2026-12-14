@@ -33,8 +33,8 @@ tiles:
     options:
       # The stop, found by typing its name (the VRR's stop finder). It keeps the stop's ID and its name.
       - { id: stop, kind: choice, options_from: stop_search, search: true, label: stop, hint: stop_hint }
-      # Platform (Steig) filter: pick one platform or "all". Empty = all platforms.
-      - { id: platform, kind: choice, options_from: platforms, label: platform, hint: platform_hint }
+      # Platform (Steig) filter: enter platform name/number (e.g. "1" or "Steig 1"). Empty = all platforms.
+      - { id: platform, kind: text, label: platform, hint: platform_hint }
       # Line filter: comma-separated line numbers (e.g. "015,025"). Empty = all lines.
       - { id: line, kind: text, label: line, hint: line_hint }
       - { id: late, kind: toggle, default: true, label: late, hint: late_hint }
@@ -68,12 +68,3 @@ fetch:
       sort: plan
       limit: 6
 
-  # The platform list for the inspector reads the same URL as the departures.
-  # The editor asks with the tile's stop option filled in, so the list depends on the chosen stop.
-  - id: platforms
-    url: https://efa.vrr.de/standard/XML_DM_REQUEST?outputFormat=rapidJSON&type_dm=any&name_dm={stop}&mode=direct&useRealtime=1&limit=16
-    every: 1h
-    map:
-      items: "$.stopEvents[*]"
-      value: location.properties.platformName
-      label: [location.properties.platformName, transportation.number, transportation.destination.name]
