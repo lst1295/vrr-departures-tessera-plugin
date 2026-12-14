@@ -66,5 +66,5 @@ fetch:
         cancelled: isCancelled
       where: { platform: "{platform}" }
       sort: plan
-      limit: 6
+      limit: 10
 

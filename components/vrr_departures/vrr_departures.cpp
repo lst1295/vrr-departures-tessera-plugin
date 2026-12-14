@@ -10,36 +10,27 @@ namespace esphome::vrr_departures {
 using tessera::Font;
 namespace ui = tessera::ui;
 
-// One departure as the app maps it (tessera-plugin.yaml, fetch "departures"): the line's number, where it goes, and
-// when it leaves (expected, and as planned), in seconds since 1970. EFA sends no expected time while a vehicle has no
-// live data: `at` is then the planned time.
 struct Departure {
   std::string line, to, platform;
   uint32_t at = 0, plan = 0;
 };
 
-// The map hands "cancelled" over as EFA wrote it; take a real boolean and the text "true" alike.
 static bool truthy(JsonVariantConst v) {
   if (v.is<bool>()) return v.as<bool>();
   const char *s = v.as<const char *>();
   return s != nullptr && (s[0] == 't' || s[0] == 'T');
 }
 
-// Helper: check if a line matches the selected lines filter (comma-separated string, e.g. "015,025")
 static bool line_matches(const std::string &line, const std::unordered_set<std::string> &filters) {
-  if (filters.empty()) return true;  // empty = all lines
+  if (filters.empty()) return true;
   return filters.count(line) > 0;
 }
 
-// Helper: check if a platform matches the selected platform filter (choice -> single string or empty)
 static bool platform_matches(const std::string &platform, const std::string &filter) {
-  if (filter.empty()) return true;  // empty = all platforms
+  if (filter.empty()) return true;
   return platform == filter;
 }
 
-// The tile. A single cell: the next departure big, with its line and destination above it and the two after it below.
-// Two columns or more: a row per departure, as many as fit. The app sends new times once a minute; the countdown
-// runs every second on the screen's own clock, and only a text that changes is set again.
 class NextTile : public tessera::Tile {
  public:
   explicit NextTile(const tessera::Plugin *plugin) : plugin_(plugin) {}
@@ -47,15 +38,12 @@ class NextTile : public tessera::Tile {
   void create(const tessera::TileContext &c) override {
     width_ = c.width;
     height_ = c.height;
-    // The stop is a pick found by searching: {"value": "<EFA stop id>", "label": "<name>"}, or "" while none is chosen.
     has_stop_ = !std::string(c.options["stop"]["value"] | "").empty();
     late_ = c.options["late"] | true;
     list_ = c.columns >= 2;
 
-    // Read filter options: platform (choice), line (text, comma-separated)
     JsonObjectConst opts = c.options;
     platform_filter_ = std::string(opts["platform"]["value"] | "");
-    // line filter: comma-separated string like "015,025"
     const char *line_text = opts["line"] | "";
     if (line_text && line_text[0] != '\0') {
       std::string s = line_text;
@@ -64,7 +52,6 @@ class NextTile : public tessera::Tile {
         size_t end = s.find(',', start);
         if (end == std::string::npos) end = s.size();
         std::string token = s.substr(start, end - start);
-        // trim whitespace
         size_t first = token.find_first_not_of(" \t");
         size_t last = token.find_last_not_of(" \t");
         if (first != std::string::npos) {
@@ -75,24 +62,27 @@ class NextTile : public tessera::Tile {
       }
     }
 
-    head_ = std::max(ui::line_height(Font::TITLE), ui::line_height(Font::BODY)) + ui::px(4);
-    gap_ = ui::px(ui::large() ? 8 : 5);
+    // Layout metrics - more compact for small tiles
+    head_ = std::max(ui::line_height(Font::TITLE), ui::line_height(Font::BODY)) + ui::px(3);
+    gap_ = ui::px(ui::large() ? 6 : 3);
 
     if (list_) {
       const int row = head_ + gap_;
-      rows_.resize(std::max(1, std::min(6, (height_ + gap_) / row)));
+      // More rows: up to 8 on larger tiles, at least 3 on 2x2
+      int max_rows = std::max(3, std::min(10, (height_ + gap_) / row));
+      rows_.resize(max_rows);
       for (size_t i = 0; i < rows_.size(); ++i) make_row(rows_[i], c.parent, static_cast<int>(i) * row);
-      note_ = ui::label(c.parent, Font::BODY, theme::MUTED);
-      lv_obj_set_size(note_, width_, ui::line_height(Font::BODY));
-      lv_obj_set_pos(note_, 0, height_ - ui::line_height(Font::BODY));
+      note_ = ui::label(c.parent, Font::CAPTION, theme::MUTED);
+      lv_obj_set_size(note_, width_, ui::line_height(Font::CAPTION));
+      lv_obj_set_pos(note_, 0, height_ - ui::line_height(Font::CAPTION));
     } else {
       rows_.resize(1);
       make_row(rows_[0], c.parent, 0);
       big_ = ui::label(c.parent, Font::VALUE, theme::INK);
       lv_obj_set_width(big_, width_);
-      later_ = ui::label(c.parent, Font::BODY, theme::MUTED);
-      lv_obj_set_size(later_, width_, ui::line_height(Font::BODY));   // one line, cut with dots (as note_)
-      lv_obj_set_pos(later_, 0, height_ - ui::line_height(Font::BODY));
+      later_ = ui::label(c.parent, Font::CAPTION, theme::MUTED);
+      lv_obj_set_size(later_, width_, ui::line_height(Font::CAPTION));
+      lv_obj_set_pos(later_, 0, height_ - ui::line_height(Font::CAPTION));
     }
   }
 
@@ -109,7 +99,6 @@ class NextTile : public tessera::Tile {
       if (truthy(item["cancelled"])) continue;
       if (d.at == 0) continue;
 
-      // Apply filters: platform (single) and line (multi, comma-separated)
       if (!platform_matches(d.platform, platform_filter_)) continue;
       if (!line_matches(d.line, line_filters_)) continue;
 
@@ -121,7 +110,6 @@ class NextTile : public tessera::Tile {
   }
 
   void on_tick(uint32_t now) override {
-    // The departures that have not left yet (30 seconds of grace).
     std::vector<const Departure *> next;
     for (const auto &d : departures_)
       if (now && d.at + 30 >= now) next.push_back(&d);
@@ -135,7 +123,7 @@ class NextTile : public tessera::Tile {
     for (auto &r : rows_) {
       lv_obj_set_style_bg_color(r.badge, ui::color(theme::ACCENT), 0);
       ui::set_color(r.number, theme::ON_ACCENT);
-      ui::set_color(r.to, list_ ? theme::INK : theme::MUTED);
+      ui::set_color(r.to, theme::INK);
       if (r.when) ui::set_color(r.when, theme::INK);
     }
     if (big_) ui::set_color(big_, theme::INK);
@@ -155,59 +143,53 @@ class NextTile : public tessera::Tile {
     r.number = ui::label(r.badge, Font::TITLE, theme::ON_ACCENT);
     lv_label_set_long_mode(r.number, LV_LABEL_LONG_CLIP);
     lv_obj_center(r.number);
-    r.to = ui::label(parent, Font::BODY, list_ ? theme::INK : theme::MUTED);
+    r.to = ui::label(parent, Font::BODY, theme::INK);
     if (list_) {
-      r.when = ui::label(parent, Font::TITLE, theme::INK);
+      r.when = ui::label(parent, Font::BODY, theme::INK);
       lv_obj_set_style_text_align(r.when, LV_TEXT_ALIGN_RIGHT, 0);
     }
   }
 
-  // The line's badge as wide as its number, and the rest of the row beside it.
   void place_row(Row &r, const std::string &line, const std::string &to, const std::string &when) {
     const bool shown = !line.empty();
     lv_obj_set_style_opa(r.badge, shown ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
     ui::set_text(r.number, line);
-    const int pad = ui::px(ui::large() ? 8 : 5);
+    const int pad = ui::px(ui::large() ? 6 : 4);
     const int badge_w = shown ? std::min(width_ / 2, ui::text_width(line, Font::TITLE) + 2 * pad) : 0;
     lv_obj_set_size(r.badge, std::max(1, badge_w), head_);
     lv_obj_set_pos(r.badge, 0, r.y);
     lv_obj_center(r.number);
-    const int x = shown ? badge_w + ui::px(6) : 0;
+    const int x = shown ? badge_w + ui::px(5) : 0;
     int right = width_;
     if (r.when) {
-      const int when_w = when.empty() ? 0 : ui::text_width(when, Font::TITLE) + ui::px(2);
+      const int when_w = when.empty() ? 0 : ui::text_width(when, Font::BODY) + ui::px(2);
       ui::set_text(r.when, when);
-      lv_obj_set_size(r.when, std::max(1, when_w), ui::line_height(Font::TITLE));
-      lv_obj_set_pos(r.when, width_ - when_w, r.y + (head_ - ui::line_height(Font::TITLE)) / 2);
-      right = width_ - when_w - (when_w ? ui::px(6) : 0);
+      lv_obj_set_size(r.when, std::max(1, when_w), ui::line_height(Font::BODY));
+      lv_obj_set_pos(r.when, width_ - when_w, r.y + (head_ - ui::line_height(Font::BODY)) / 2);
+      right = width_ - when_w - (when_w ? ui::px(4) : 0);
     }
     ui::set_text(r.to, to);
     lv_obj_set_size(r.to, std::max(1, right - x), ui::line_height(Font::BODY));
     lv_obj_set_pos(r.to, x, r.y + (head_ - ui::line_height(Font::BODY)) / 2);
   }
 
-  // Where it goes, and how late it runs when that is a minute or more (the expected time against the timetable's).
   std::string with_delay(const Departure &d) const {
     if (!late_ || !d.plan || d.at < d.plan + 60) return d.to;
     return d.to + "  " + tessera::format(plugin_->text("late"), static_cast<long>((d.at - d.plan) / 60));
   }
 
-  // How long until a departure leaves.
-  // - Next departure: counts down to the second (12:05, 0:42) so you know exactly when to go
-  // - Others: whole minutes
-  // - 25 minutes or more away: show clock time instead of minutes (was 60)
   std::string when_text(uint32_t at, uint32_t now, bool exact = false) const {
     if (exact) {
       if (at <= now) return plugin_->text("now");
       const uint32_t left = at - now;
-      if (left >= 1500) return tessera::clock_text(at);  // 25 min = 1500 seconds
+      if (left >= 1500) return tessera::clock_text(at);
       char text[8];
       snprintf(text, sizeof text, "%u:%02u", static_cast<unsigned>(left / 60), static_cast<unsigned>(left % 60));
       return text;
     }
     if (at <= now + 59) return plugin_->text("now");
     const uint32_t minutes = (at - now) / 60;
-    if (minutes >= 25) return tessera::clock_text(at);  // 25 min threshold (was 60)
+    if (minutes >= 25) return tessera::clock_text(at);
     return tessera::format(plugin_->text("minutes"), static_cast<long>(minutes));
   }
 
@@ -221,17 +203,13 @@ class NextTile : public tessera::Tile {
     }
     const Departure &d = *next[0];
     place_row(r, d.line, with_delay(d), "");
-    // The time takes the largest face that fits the card. The line with the next times stays only where it costs the
-    // time nothing: on a small cell (the CYD's) it goes, and the time is as large as the cell allows.
     const std::string when = when_text(d.at, now, true);
-    // The face is chosen for the shape of the time, not its digits, so it never jumps a size as a second ticks by.
     const std::string shape = digits_as_zero(when);
     const Font alone = fitting(shape, height_ - head_);
-    const bool with_later = fitting(shape, height_ - head_ - ui::line_height(Font::BODY)) == alone;
-    const Font face = alone;
-    big_text(when, face, theme::INK, with_later);
+    const bool with_later = fitting(shape, height_ - head_ - ui::line_height(Font::CAPTION)) == alone;
+    big_text(when, alone, theme::INK, with_later);
     std::string list;
-    for (size_t i = 1; i < next.size() && i < 3; ++i) {
+    for (size_t i = 1; i < next.size() && i < 4; ++i) {
       if (!list.empty()) list += " · ";
       list += when_text(next[i]->at, now);
     }
@@ -246,7 +224,6 @@ class NextTile : public tessera::Tile {
     return text;
   }
 
-  // The largest of the big faces `text` fits in, `room` high and the card wide; BODY_LARGE when none does.
   Font fitting(const std::string &text, int room) const {
     for (Font f : {Font::VALUE, Font::HEADLINE, Font::TITLE})
       if (ui::text_width(text, f) <= width_ && ui::line_height(f) <= room) return f;
@@ -259,8 +236,7 @@ class NextTile : public tessera::Tile {
     ui::set_text(big_, text);
     const int h = ui::line_height(face);
     lv_obj_set_height(big_, h);
-    // Between the head and the line under it (or the card's foot without that line), in the middle.
-    const int top = head_, bottom = height_ - (with_later ? ui::line_height(Font::BODY) : 0);
+    const int top = head_, bottom = height_ - (with_later ? ui::line_height(Font::CAPTION) : 0);
     lv_obj_set_pos(big_, 0, top + std::max(0, (bottom - top - h) / 2));
   }
 
@@ -276,9 +252,8 @@ class NextTile : public tessera::Tile {
       }
       place_row(rows_[i], next[i]->line, with_delay(*next[i]), when_text(next[i]->at, now, i == 0));
     }
-    // The bottom row says when the times are old, if there is room below the rows.
     const int used = static_cast<int>(rows_.size()) * (head_ + gap_);
-    ui::set_text(note_, stale_ && used + ui::line_height(Font::BODY) <= height_ ? plugin_->text("old") : "");
+    ui::set_text(note_, stale_ && used + ui::line_height(Font::CAPTION) <= height_ ? plugin_->text("old") : "");
   }
 
   const tessera::Plugin *plugin_;
